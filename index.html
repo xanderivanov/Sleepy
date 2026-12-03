@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Nightcap</title>
+<html><head><meta charset="utf-8"><title>Sleepy</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#0b0b12">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0b12;color:#eee;font:14px monospace;-webkit-user-select:none;user-select:none;touch-action:none}
 #hud{position:fixed;top:8px;left:8px;pointer-events:none;white-space:pre;text-shadow:0 0 4px #000}
-canvas{display:block}</style>
+canvas{position:fixed;inset:0;display:block}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="hud">loading…</div>
@@ -24,31 +24,34 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const T = { WAKE:0.35, SLEEP:0.8, DRAIN:0.015, SIP:0.28,
             GRAB_LAG:7, SETTLE:3, DEPTH_SCALE:0.0016, MAX_DEPTH:0.15,
-            AUTOPILOT_DELAY:2, FINISH_HOLD:0.8, HOLD_MS:250 };
+            AUTOPILOT_DELAY:2, HOLD_MS:250 };
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0b12);
 const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.05, 80);
-camera.position.set(0, 1.32, -1.05);
-camera.lookAt(0, 0.85, -2.1);
+camera.position.set(0.85, 1.18, -1.30);
+camera.lookAt(0, 0.80, -2.05);
 
 const renderer = new THREE.WebGLRenderer({ antialias:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 
-const light = new THREE.HemisphereLight(0x8899ff, 0x221133, 1.4); scene.add(light);
+const light = new THREE.HemisphereLight(0x8899ff, 0x221133, 2.4); scene.add(light);
+const key = new THREE.DirectionalLight(0xffe9d0, 1.8);
+key.position.set(1.2, 2.2, -0.8); scene.add(key);
+
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(20,20),
-  new THREE.MeshStandardMaterial({ color:0x1a1a24 }));
+  new THREE.MeshStandardMaterial({ color:0x22222e }));
 floor.rotation.x = -Math.PI/2; scene.add(floor);
 
-const woodMat = new THREE.MeshStandardMaterial({ color:0x2a2a3a });
+const woodMat = new THREE.MeshStandardMaterial({ color:0x3a3a4d });
 const bed = new THREE.Mesh(new THREE.BoxGeometry(1.2,0.1,2.0), woodMat);
 bed.position.set(0,0.5,-2.1); scene.add(bed);
 const stand = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.55,0.4), woodMat);
 stand.position.set(0.55,0.275,-2.05); scene.add(stand);
 
-const mat = new THREE.MeshStandardMaterial({ color:0x9a7b5f, roughness:0.8 });
+const mat = new THREE.MeshStandardMaterial({ color:0xb08a68, roughness:0.8 });
 const target = new THREE.Group(); target.position.set(0,0,-2.1); scene.add(target);
 const lie = new THREE.Group(); lie.rotation.x = -Math.PI/2; lie.position.y = 0.77; target.add(lie);
 const pelvis = new THREE.Group(); lie.add(pelvis);
@@ -62,7 +65,7 @@ for (const s of [-1,1]) {
   const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07,0.18,8), mat);
   ear.position.set(0.11*s,0.15,0.02); ear.rotation.z = -0.35*s; head.add(ear);
 }
-const eyeMat = new THREE.MeshStandardMaterial({ color:0xffffff });
+const eyeMat = new THREE.MeshStandardMaterial({ color:0xf5f5f5 });
 const pupilMat = new THREE.MeshStandardMaterial({ color:0x111111 });
 const eyes = [];
 for (const s of [-1,1]) {
@@ -127,11 +130,11 @@ function wetStart(){ if(!ac||wetGain) return;
 
 const cup = new THREE.Group();
 cup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.028,0.09,12),
-  new THREE.MeshStandardMaterial({ color:0x88ccff, transparent:true, opacity:0.55 })));
+  new THREE.MeshStandardMaterial({ color:0x88ccff, transparent:true, opacity:0.6 })));
 const CUP_HOME = new THREE.Vector3(0.55,0.60,-2.05);
 cup.position.copy(CUP_HOME); scene.add(cup);
 const cupRing = new THREE.Mesh(new THREE.RingGeometry(0.06,0.075,20),
-  new THREE.MeshBasicMaterial({ color:0x66ffcc, transparent:true, opacity:0.3 }));
+  new THREE.MeshBasicMaterial({ color:0x66ffcc, transparent:true, opacity:0.4 }));
 cupRing.rotation.x = -Math.PI/2; cupRing.position.set(0.55,0.56,-2.05); scene.add(cupRing);
 
 let sipT = 0, sipping = false;
@@ -167,7 +170,7 @@ function releasePart(p) {
   if (Math.random() < 0.5) moan(280+Math.random()*80, 0.35);
 }
 
-const Drive = { hand:null, touch:null, depth:0, idle:9, speed:0 };
+const Drive = { touch:null, depth:0, idle:9, speed:0 };
 function driveUpdate(dt) {
   if (Drive.touch !== null) {
     Drive.depth = Drive.touch;
@@ -195,7 +198,6 @@ function sceneFinish(){ Sc.state='aftercare'; Sc.t=0;
   if(wetGain) wetGain.gain.value=0.02; moan(260,1.1); }
 function togglePause(){ Sc.paused=!Sc.paused; if(master) master.gain.value = Sc.paused?0.2:1; }
 
-/* touch */
 const cv = renderer.domElement;
 const ray = new THREE.Raycaster();
 let mode = 'none', y0 = 0, moved = 0, holdTimer = null, held = null;
@@ -246,6 +248,12 @@ cv.addEventListener('pointerup', () => {
 cv.addEventListener('touchstart', e => {
   if (e.touches.length >= 2 && Sc.state === 'loop') { sceneFinish(); mode = 'none'; }
 }, { passive:true });
+
+const start = document.createElement('div');
+start.textContent = 'tap to begin';
+start.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b0b12;color:#66ffcc;font:16px monospace;z-index:50';
+document.body.appendChild(start);
+start.addEventListener('pointerdown', () => { audioInit(); start.remove(); dispatchEvent(new Event('resize')); });
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -299,6 +307,9 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+visualViewport?.addEventListener('resize', () => dispatchEvent(new Event('resize')));
+setTimeout(() => dispatchEvent(new Event('resize')), 400);
+
 function mountModel(root) {}
 window.GAME = { THREE, scene, pelvis, target, head, parts, placeholder, S, Sc, Drive, mountModel };
 </script></body></html>
